@@ -1,0 +1,15 @@
+---
+layout: default
+---
+<section class="hero">
+  <h1 class="hero-title">{{ site.title }}<span class="hero-dot">.</span></h1>
+  <p class="hero-sub">{{ site.tagline }}</p>
+</section>
+
+{{ content }}
+
+<section class="post-list">
+  {%- for post in site.posts -%}
+    {% include post-card.html post=post %}
+  {%- endfor -%}
+</section>

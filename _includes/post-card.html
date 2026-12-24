@@ -1,0 +1,14 @@
+<article class="post-card">
+  <div class="post-meta">
+    <time datetime="{{ include.post.date | date_to_xmlschema }}">{{ include.post.date | date: "%Y.%m.%d" }}</time>
+    {%- for cat in include.post.categories -%}
+      <a class="badge" href="{{ '/' | append: cat | append: '/' | relative_url }}">{{ site.category_names[cat] | default: cat }}</a>
+    {%- endfor -%}
+  </div>
+  <h2 class="post-card-title">
+    <a href="{{ include.post.url | relative_url }}">{{ include.post.title }}</a>
+  </h2>
+  {%- if include.post.excerpt -%}
+  <p class="post-card-excerpt">{{ include.post.excerpt | strip_html | strip_newlines | truncate: 150 }}</p>
+  {%- endif -%}
+</article>

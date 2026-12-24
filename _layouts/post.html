@@ -1,0 +1,28 @@
+---
+layout: default
+---
+<article class="post">
+  <header class="post-header">
+    <div class="post-meta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y.%m.%d" }}</time>
+      {%- for cat in page.categories -%}
+        <a class="badge" href="{{ '/' | append: cat | append: '/' | relative_url }}">{{ site.category_names[cat] | default: cat }}</a>
+      {%- endfor -%}
+    </div>
+    <h1 class="post-title">{{ page.title }}</h1>
+  </header>
+
+  <div class="post-content">
+    {{ content }}
+  </div>
+
+  {%- if page.tags.size > 0 -%}
+  <div class="post-tags">
+    {%- for tag in page.tags -%}<span class="tag">#{{ tag }}</span>{%- endfor -%}
+  </div>
+  {%- endif -%}
+
+  <nav class="post-nav">
+    <a href="{{ '/' | relative_url }}">← 목록으로</a>
+  </nav>
+</article>

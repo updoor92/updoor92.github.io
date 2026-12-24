@@ -1,26 +1,44 @@
-title: updoor92's dev blog
-email: your-email@example.com
+title: updoor92
+tagline: 결제·정산 백엔드 엔지니어의 기록
+author: 유상문
+email: updoor92@gmail.com
 description: >-
-  백엔드 개발 · 정산/결제 시스템 · 분산 아키텍처 기록 블로그
+  결제·정산 시스템, 분산 아키텍처, 그리고 사는 이야기를 적습니다.
 baseurl: ""
 url: "https://updoor92.github.io"
 github_username: updoor92
 
-# 테마 (GitHub Pages 기본 지원 테마)
-theme: minima
+# 마크다운 / 하이라이터
+markdown: kramdown
+highlighter: rouge
+kramdown:
+  syntax_highlighter_opts:
+    block:
+      line_numbers: false
 
-# 플러그인 (GitHub Pages 허용 목록)
+# 플러그인 (GitHub Pages 허용)
 plugins:
   - jekyll-feed
   - jekyll-seo-tag
   - jekyll-sitemap
 
-# minima 설정
-minima:
-  social_links:
-    github: updoor92
+# 네비게이션
+nav:
+  - name: "홈"
+    url: "/"
+  - name: "개발"
+    url: "/dev/"
+  - name: "사는 이야기"
+    url: "/life/"
+  - name: "About"
+    url: "/about/"
 
-# 글 기본값
+# 카테고리 슬러그 → 표시명
+category_names:
+  dev: "개발"
+  life: "사는 이야기"
+
+# 글 기본 레이아웃
 defaults:
   - scope:
       path: ""
@@ -28,10 +46,8 @@ defaults:
     values:
       layout: post
 
-# 타임존
 timezone: Asia/Seoul
 
-# 빌드 제외
 exclude:
   - Gemfile
   - Gemfile.lock
