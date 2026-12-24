@@ -1,0 +1,39 @@
+title: updoor92's dev blog
+email: your-email@example.com
+description: >-
+  백엔드 개발 · 정산/결제 시스템 · 분산 아키텍처 기록 블로그
+baseurl: ""
+url: "https://updoor92.github.io"
+github_username: updoor92
+
+# 테마 (GitHub Pages 기본 지원 테마)
+theme: minima
+
+# 플러그인 (GitHub Pages 허용 목록)
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+# minima 설정
+minima:
+  social_links:
+    github: updoor92
+
+# 글 기본값
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+
+# 타임존
+timezone: Asia/Seoul
+
+# 빌드 제외
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - vendor
