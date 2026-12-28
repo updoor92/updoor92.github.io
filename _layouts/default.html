@@ -52,6 +52,13 @@
         var next = cur === 'dark' ? 'light' : 'dark';
         document.documentElement.setAttribute('data-theme', next);
         try { localStorage.setItem('theme', next); } catch (e) {}
+        var gi = document.querySelector('iframe.giscus-frame');
+        if (gi) {
+          gi.contentWindow.postMessage(
+            { giscus: { setConfig: { theme: next === 'light' ? 'light' : 'dark_dimmed' } } },
+            'https://giscus.app'
+          );
+        }
       });
     })();
   </script>

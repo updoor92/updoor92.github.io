@@ -38,6 +38,15 @@ category_names:
   dev: "개발"
   life: "사는 이야기"
 
+# 댓글 (giscus) — repo_id/category_id 채우면 활성화됨
+comments:
+  provider: giscus
+  giscus:
+    repo: "updoor92/updoor92.github.io"
+    repo_id: ""          # giscus.app 에서 발급
+    category: "General"
+    category_id: ""      # giscus.app 에서 발급
+
 # 글 기본 레이아웃
 defaults:
   - scope:
