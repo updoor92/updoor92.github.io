@@ -43,9 +43,9 @@ comments:
   provider: giscus
   giscus:
     repo: "updoor92/updoor92.github.io"
-    repo_id: ""          # giscus.app 에서 발급
-    category: "General"
-    category_id: ""      # giscus.app 에서 발급
+    repo_id: "R_kgDOWfeYeg"
+    category: "Announcements"
+    category_id: "DIC_kwDOWfeYes4DOjwL"
 
 # 글 기본 레이아웃
 defaults:
