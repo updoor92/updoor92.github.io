@@ -1,8 +1,9 @@
 ---
 title: "카드 승인 직후 서버가 꺼진다면 — STARTED 고착 구출과 Fencing Token"
-date: 2026-12-30 12:00:00 +0900
+date: 2026-12-30 09:00:00 +0900
 categories: [dev]
 tags: [멱등성, Fencing Token, 좀비서버, 분산락, 결제, 분산시스템, 대사]
+mermaid: true
 ---
 
 [지난 글](/dev/2026/12/28/idempotency-rdb-transaction.html)에서는 멱등키 점유를 RDB로 내리고, 느린 PG 호출이 커넥션 풀을 말리지 않도록 트랜잭션을 세 토막으로 쪼갰다. 1단계에서 멱등키를 **STARTED**로 점유하고, 2단계에서 외부 PG 승인을 하고, 3단계에서 **COMPLETED**로 기록한다.
@@ -111,6 +112,36 @@ UPDATE idempotency_keys
 ```
 
 **영향받은 행 수가 0이면 "나는 더 이상 주인이 아니다"**라는 신호다. 좀비의 중복 쓰기를 깔끔하게 거부한다. 첫 주인은 토큰 1로, 인계받은 주인은 토큰 2로. 숫자가 작은 쪽은 영영 출입할 수 없다.
+
+전체 흐름을 한 장으로 보면 이렇다.
+
+<pre class="mermaid">
+sequenceDiagram
+    participant C as 클라이언트
+    participant P1 as 파드1 (최초 주인)
+    participant P2 as 파드2 (인계받음)
+    participant DB as 멱등키 DB
+    participant PG as PG사
+
+    C->>P1: 결제 요청 (38,000원)
+    P1->>DB: STARTED 점유, fencing_token=1
+    P1->>PG: 카드 승인 요청
+    Note over P1: 💥 GC Pause로 멈춤 → 좀비화
+
+    C->>P2: 재시도 (같은 멱등키)
+    P2->>DB: Lock Age > 30s? 소유권 인계
+    DB-->>P2: fencing_token 1→2 (조건부 UPDATE 성공)
+    P2->>PG: 주문번호로 거래 조회 (외부 방어선)
+    PG-->>P2: 기존 승인 내역 확인
+    P2->>DB: COMPLETED (WHERE token=2)
+    DB-->>P2: 1행 반영 ✅
+
+    Note over P1: 40초 뒤 좀비 깨어남
+    P1->>DB: COMPLETED 시도 (WHERE token=1)
+    DB-->>P1: 0행 — 거부 ❌ → 롤백
+</pre>
+
+새 주인은 토큰 2로 결제를 끝내고, 뒤늦게 깨어난 좀비는 토큰 1로 문을 두드리지만 **열리지 않는다.**
 
 ## 그래도 남는 틈 — 유령결제와 대사(Reconciliation)
 
