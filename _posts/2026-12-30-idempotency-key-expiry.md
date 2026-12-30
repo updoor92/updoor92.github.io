@@ -3,7 +3,6 @@ title: "끝난 멱등키는 어떻게 지우나 — Redis TTL vs PostgreSQL 배�
 date: 2026-12-30 10:00:00 +0900
 categories: [dev]
 tags: [멱등성, TTL, Redis, PostgreSQL, 배치, 파티셔닝, 결제, 분산시스템]
-mermaid: true
 ---
 
 [지난 글](/dev/2026/12/30/idempotency-fencing-token.html)에서 STARTED 고착을 Fencing Token으로 구출하며 마지막에 숙제를 하나 남겼다. 처리가 끝난 멱등키, 고착됐다 풀린 멱등키를 **그대로 두면 테이블이 계속 불어난다.** 오늘은 그 "끝난 키를 어떻게 지우나"를 다룬다. 저장소에 따라 전략이 갈린다 — Redis는 TTL, RDB는 배치 삭제.
@@ -27,7 +26,7 @@ mermaid: true
   ↓ (키를 너무 일찍 삭제)
 클라이언트 네트워크 끊김 → 같은 요청 재시도
   ↓
-"처음 보는 결제"로 인식 → 이중 출금 💥
+"처음 보는 결제"로 인식 → 이중 출금
 ```
 
 멱등키의 수명은 **클라이언트가 재시도할 수 있는 최대 기간보다 반드시 길어야 한다.** 거기에 [지난 글](/dev/2026/12/30/idempotency-fencing-token.html)의 **대사(reconciliation) 배치가 도는 주기**까지 고려해야 한다. 대사가 끝나기도 전에 키를 지우면, 유령결제를 맞춰볼 근거가 사라진다.
@@ -114,16 +113,9 @@ DROP TABLE idempotency_keys_2026_12_27;
 
 저장소별 선택지를 한눈에 정리하면 이렇다.
 
-<pre class="mermaid">
-flowchart TD
-    A[멱등키 처리 완료] --> B{저장소?}
-    B -->|Redis| C[EX / TTL<br/>저장소가 자동 만료]
-    B -->|PostgreSQL| D[expired_at 기록]
-    D --> E{삭제량?}
-    E -->|적음| F[배치 DELETE<br/>잘게 쪼개 락 짧게]
-    E -->|많고 꾸준함| G[날짜 파티션 DROP<br/>bloat 없음]
-    F --> H[autovacuum / VACUUM<br/>dead tuple 정리]
-</pre>
+<figure style="text-align:center;margin:1.75rem 0">
+  <img src="/assets/diagrams/idempotency-key-expiry-flow.svg" alt="멱등키 만료 전략 결정 흐름도 — Redis TTL vs PostgreSQL 배치/파티셔닝" loading="lazy" style="max-width:100%;height:auto;border-radius:10px;border:1px solid #e2e8f0;background:#fff">
+</figure>
 
 ## 정리
 

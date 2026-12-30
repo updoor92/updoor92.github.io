@@ -1,0 +1,37 @@
+@startuml idempotency-key-expiry-flow
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Apple SD Gothic Neo"
+skinparam defaultFontSize 13
+skinparam roundcorner 10
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #334155
+
+skinparam activity {
+  BackgroundColor #0F172A
+  FontColor #F8FAFC
+  BorderColor #0F172A
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #F59E0B
+  DiamondFontColor #334155
+  StartColor #0D9488
+  EndColor #475569
+}
+
+start
+:멱등키 처리 완료;
+if (저장소?) then (Redis)
+  :EX / TTL\n저장소가 자동 만료;
+  stop
+else (PostgreSQL)
+  :expired_at 기록;
+  if (삭제량?) then (많고 꾸준함)
+    :날짜 파티션 DROP\n(bloat 안 생김);
+    stop
+  else (적음)
+    :배치 DELETE\n(잘게 쪼개 락 짧게);
+    :autovacuum / VACUUM\n(dead tuple 정리);
+    stop
+  endif
+endif
+@enduml

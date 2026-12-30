@@ -6,6 +6,10 @@
   {% seo %}
   {%- feed_meta -%}
   <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">
+  {%- if site.goatcounter and site.goatcounter != "" -%}
+  <script data-goatcounter="https://{{ site.goatcounter }}.goatcounter.com/count"
+          async src="//gc.zgo.at/count.js"></script>
+  {%- endif -%}
   <script>
     (function () {
       try {
@@ -42,14 +46,6 @@
       </p>
     </div>
   </footer>
-
-  {%- if page.mermaid -%}
-  <script type="module">
-    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-    var isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    mermaid.initialize({ startOnLoad: true, theme: isLight ? 'default' : 'dark', securityLevel: 'strict' });
-  </script>
-  {%- endif -%}
 
   <script>
     (function () {

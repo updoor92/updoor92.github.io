@@ -1,0 +1,65 @@
+@startuml fencing-token-sequence
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Apple SD Gothic Neo"
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+skinparam LifelineStrategy solid
+skinparam roundcorner 10
+
+skinparam sequence {
+  ArrowColor #475569
+  ArrowThickness 1.4
+  ArrowFontColor #334155
+  ArrowFontSize 12
+  LifeLineBorderColor #CBD5E1
+  LifeLineBackgroundColor #F1F5F9
+  ParticipantBorderColor #0F172A
+  ParticipantBackgroundColor #0F172A
+  ParticipantFontColor #F8FAFC
+  ParticipantFontStyle bold
+  ParticipantFontSize 13
+  DatabaseBorderColor #0F766E
+  DatabaseBackgroundColor #0D9488
+  DatabaseFontColor #FFFFFF
+  DividerBackgroundColor #E2E8F0
+  DividerBorderColor #CBD5E1
+  DividerFontColor #334155
+  DividerFontStyle bold
+}
+
+participant "클라이언트" as C
+participant "파드1\n(최초 주인)" as P1
+participant "파드2\n(인계받음)" as P2
+database "멱등키 DB" as DB
+participant "PG사" as PG
+
+== 1. 최초 주인이 결제 중 멈춤 ==
+C -> P1 : 결제 요청 (38,000원)
+P1 -> DB : STARTED 점유 · fencing_token = 1
+activate DB
+DB --> P1
+deactivate DB
+P1 -> PG : 카드 승인 요청
+note over P1 #FECACA : GC Pause로 멈춤 → 좀비화
+
+== 2. 새 주인이 소유권 인계 ==
+C -> P2 : 재시도 (같은 멱등키)
+P2 -> DB : Lock Age > 30s? 소유권 인계
+activate DB
+DB --> P2 : token 1 → 2 (조건부 UPDATE 성공)
+deactivate DB
+P2 -> PG : 주문번호로 거래 조회 (외부 방어선)
+PG --> P2 : 기존 승인 내역 확인
+P2 -> DB : COMPLETED (WHERE token = 2)
+activate DB
+DB --> P2 : 1행 반영 — 성공
+deactivate DB
+
+== 3. 좀비가 뒤늦게 깨어남 ==
+note over P1 #FECACA : 40초 뒤 좀비 깨어남
+P1 -> DB : COMPLETED 시도 (WHERE token = 1)
+activate DB
+DB --> P1 : 0행 — 거부 → 롤백
+deactivate DB
+@enduml

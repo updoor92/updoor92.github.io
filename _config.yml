@@ -8,6 +8,10 @@ baseurl: ""
 url: "https://updoor92.github.io"
 github_username: updoor92
 
+# 방문자 분석 (GoatCounter) — goatcounter.com 가입 후 받은 코드를 넣으면 켜짐
+# 예: goatcounter: updoor92  → https://updoor92.goatcounter.com 로 집계
+goatcounter: ""
+
 # 마크다운 / 하이라이터
 markdown: kramdown
 highlighter: rouge

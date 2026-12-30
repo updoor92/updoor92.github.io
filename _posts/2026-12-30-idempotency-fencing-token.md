@@ -3,7 +3,6 @@ title: "카드 승인 직후 서버가 꺼진다면 — STARTED 고착 구출과
 date: 2026-12-30 09:00:00 +0900
 categories: [dev]
 tags: [멱등성, Fencing Token, 좀비서버, 분산락, 결제, 분산시스템, 대사]
-mermaid: true
 ---
 
 [지난 글](/dev/2026/12/28/idempotency-rdb-transaction.html)에서는 멱등키 점유를 RDB로 내리고, 느린 PG 호출이 커넥션 풀을 말리지 않도록 트랜잭션을 세 토막으로 쪼갰다. 1단계에서 멱등키를 **STARTED**로 점유하고, 2단계에서 외부 PG 승인을 하고, 3단계에서 **COMPLETED**로 기록한다.
@@ -16,13 +15,13 @@ mermaid: true
 
 ```
 결제서버 1번 파드
-  → 38,000원, 멱등키 STARTED 저장      ✅ (1단계)
-  → PG 승인 진행 중...                 💥 갑자기 파드 종료 (2단계 도중)
+  → 38,000원, 멱등키 STARTED 저장       (1단계)
+  → PG 승인 진행 중...                  갑자기 파드 종료 (2단계 도중)
 
 살아있는 다른 파드
   → DB 조회 → STARTED 발견 → "처리 중입니다" 409
   → 재시도 → 여전히 STARTED → 또 409
-  → 영원히 409...                      🔒 고착(stuck)
+  → 영원히 409...                       고착(stuck)
 ```
 
 같은 멱등키로 다시 요청이 와도, STARTED를 보고 "이미 처리 중"이라며 **409 Conflict**를 돌려준다. 중복 결제를 막는 핵심 장치다. 그런데 그 STARTED를 COMPLETED로 바꿔줄 1번 파드가 **이미 죽었다.** 아무도 이 결제를 끝낼 수 없다. 사용자는 "결제가 안 돼요"를 반복하고, 운영팀은 DB에서 손으로 상태를 풀어준다.
@@ -108,38 +107,16 @@ UPDATE idempotency_keys
 좀비(토큰 1)의 UPDATE
   → WHERE fencing_token = 1   -- 이미 2로 올라가 매칭 실패
   → 영향받은 행 수 = 0
-  → 애플리케이션이 이를 감지하고 3단계 트랜잭션 전체를 롤백 ❌
+  → 애플리케이션이 이를 감지하고 3단계 트랜잭션 전체를 롤백
 ```
 
 **영향받은 행 수가 0이면 "나는 더 이상 주인이 아니다"**라는 신호다. 좀비의 중복 쓰기를 깔끔하게 거부한다. 첫 주인은 토큰 1로, 인계받은 주인은 토큰 2로. 숫자가 작은 쪽은 영영 출입할 수 없다.
 
 전체 흐름을 한 장으로 보면 이렇다.
 
-<pre class="mermaid">
-sequenceDiagram
-    participant C as 클라이언트
-    participant P1 as 파드1 (최초 주인)
-    participant P2 as 파드2 (인계받음)
-    participant DB as 멱등키 DB
-    participant PG as PG사
-
-    C->>P1: 결제 요청 (38,000원)
-    P1->>DB: STARTED 점유, fencing_token=1
-    P1->>PG: 카드 승인 요청
-    Note over P1: 💥 GC Pause로 멈춤 → 좀비화
-
-    C->>P2: 재시도 (같은 멱등키)
-    P2->>DB: Lock Age > 30s? 소유권 인계
-    DB-->>P2: fencing_token 1→2 (조건부 UPDATE 성공)
-    P2->>PG: 주문번호로 거래 조회 (외부 방어선)
-    PG-->>P2: 기존 승인 내역 확인
-    P2->>DB: COMPLETED (WHERE token=2)
-    DB-->>P2: 1행 반영 ✅
-
-    Note over P1: 40초 뒤 좀비 깨어남
-    P1->>DB: COMPLETED 시도 (WHERE token=1)
-    DB-->>P1: 0행 — 거부 ❌ → 롤백
-</pre>
+<figure style="text-align:center;margin:1.75rem 0">
+  <img src="/assets/diagrams/fencing-token-sequence.svg" alt="좀비서버 소유권 인계와 Fencing Token 시퀀스 다이어그램" loading="lazy" style="max-width:100%;height:auto;border-radius:10px;border:1px solid #e2e8f0;background:#fff">
+</figure>
 
 새 주인은 토큰 2로 결제를 끝내고, 뒤늦게 깨어난 좀비는 토큰 1로 문을 두드리지만 **열리지 않는다.**
 
@@ -153,8 +130,8 @@ sequenceDiagram
 
 결과적으로:
 
-- **내부 정합성**: 펜싱 토큰이 좀비의 DB 쓰기를 막았으니 ✅ OK
-- **외부 정합성**: PG에는 승인이 찍혔는데 우리 원장엔 없음 → ❌ 어긋남
+- **내부 정합성**: 펜싱 토큰이 좀비의 DB 쓰기를 막았으니 OK
+- **외부 정합성**: PG에는 승인이 찍혔는데 우리 원장엔 없음 → 어긋남
 
 이게 **유령결제(Ghost Payment)**다. 고객 카드엔 긁혔는데 우리 시스템엔 기록이 없는, 가장 위험한 상태다.
 
