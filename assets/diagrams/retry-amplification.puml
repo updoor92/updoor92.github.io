@@ -1,0 +1,31 @@
+@startuml retry-amplification
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "Apple SD Gothic Neo"
+skinparam defaultFontSize 13
+skinparam roundcorner 12
+skinparam nodesep 16
+skinparam ranksep 30
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.3
+skinparam ArrowFontColor #B91C1C
+skinparam ArrowFontStyle bold
+
+skinparam rectangle {
+  BorderColor #0F172A
+  BackgroundColor #0F172A
+  FontColor #F8FAFC
+  FontStyle bold
+}
+
+rectangle "원요청  1건" as L0 #0D9488
+rectangle "API 게이트웨이  3건" as L1
+rectangle "주문 서비스  9건" as L2
+rectangle "결제 서비스  27건" as L3 #B91C1C
+
+L0 --> L1 : 게이트웨이 재시도 x3
+L1 --> L2 : 주문 재시도 x3
+L2 --> L3 : 결제 재시도 x3
+
+note right of L3 : 한 번의 원요청이\n말단에서 27배가 된다
+@enduml
